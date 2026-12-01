@@ -1,0 +1,144 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Pillar 2: Standalone Validation Blueprint for PlayerProfile
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'equippedFontId', 'coins', 'totalRolls',
+          'storageCapacity', 'vipOwned', 'quickRollOwned', 'quickRollEnabled',
+          'inventory', 'discoveredFontIds', 'potions', 'ownedGearIds',
+          'leftArmGearId', 'rightArmGearId', 'activeBuffs', 'questState',
+          'autoRollSettings', 'recipeProgress', 'autoAddRecipeId', 'activityState',
+          'npcQuestState', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'equippedFontId', 'coins', 'totalRolls',
+          'storageCapacity', 'vipOwned', 'quickRollOwned', 'quickRollEnabled',
+          'inventory', 'discoveredFontIds', 'potions', 'ownedGearIds',
+          'leftArmGearId', 'rightArmGearId', 'activeBuffs', 'questState',
+          'autoRollSettings', 'recipeProgress', 'autoAddRecipeId', 'activityState',
+          'npcQuestState', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 48
+        && data.equippedFontId is string && data.equippedFontId.size() >= 1 && data.equippedFontId.size() <= 64 && data.equippedFontId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.coins is number && data.coins >= 0 && data.coins <= 1000000000000
+        && data.totalRolls is number && data.totalRolls >= 0 && data.totalRolls <= 1000000000000
+        && data.storageCapacity is number && data.storageCapacity >= 20 && data.storageCapacity <= 500
+        && data.vipOwned is bool
+        && data.quickRollOwned is bool
+        && data.quickRollEnabled is bool
+        && data.inventory is list && data.inventory.size() <= 500
+        && (data.inventory.size() == 0 || data.inventory[0] is map)
+        && data.discoveredFontIds is list && data.discoveredFontIds.size() <= 400
+        && (data.discoveredFontIds.size() == 0 || data.discoveredFontIds[0] is string)
+        && data.potions is map
+        && data.ownedGearIds is list && data.ownedGearIds.size() <= 50
+        && (data.ownedGearIds.size() == 0 || data.ownedGearIds[0] is string)
+        && data.leftArmGearId is string && data.leftArmGearId.size() <= 64
+        && data.rightArmGearId is string && data.rightArmGearId.size() <= 64
+        && data.activeBuffs is list && data.activeBuffs.size() <= 32
+        && (data.activeBuffs.size() == 0 || data.activeBuffs[0] is map)
+        && data.questState is map
+        && data.autoRollSettings is map
+        && data.recipeProgress is map
+        && data.autoAddRecipeId is string && data.autoAddRecipeId.size() <= 64 && data.autoAddRecipeId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.activityState is map
+        && data.npcQuestState is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Pillar 2: Standalone Validation Blueprint for LeaderboardEntry (non-PII)
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'equippedFontId', 'rarestFontId',
+          'rarestFontOdds', 'totalRolls', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'equippedFontId', 'rarestFontId',
+          'rarestFontOdds', 'totalRolls', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 48
+        && data.equippedFontId is string && data.equippedFontId.size() >= 1 && data.equippedFontId.size() <= 64 && data.equippedFontId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.rarestFontId is string && data.rarestFontId.size() >= 1 && data.rarestFontId.size() <= 64 && data.rarestFontId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.rarestFontOdds is number && data.rarestFontOdds >= 1 && data.rarestFontOdds <= 2500000000
+        && data.totalRolls is number && data.totalRolls >= 0 && data.totalRolls <= 1000000000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Private player profile: strictly owner-only
+    match /players/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'equippedFontId', 'coins', 'totalRolls',
+          'storageCapacity', 'vipOwned', 'quickRollOwned', 'quickRollEnabled',
+          'inventory', 'discoveredFontIds', 'potions', 'ownedGearIds',
+          'leftArmGearId', 'rightArmGearId', 'activeBuffs', 'questState',
+          'autoRollSettings', 'recipeProgress', 'autoAddRecipeId', 'activityState',
+          'npcQuestState', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Public non-PII leaderboard entries
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.rarestFontOdds >= 1;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'equippedFontId', 'rarestFontId',
+          'rarestFontOdds', 'totalRolls', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

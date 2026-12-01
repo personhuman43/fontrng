@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --equipped-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --equipped-weight: 400;
+  --equipped-style: normal;
+  --equipped-tracking: normal;
+  --equipped-transform: none;
+  --equipped-shadow: none;
+}
+
+body {
+  font-family: var(--equipped-font);
+  font-style: var(--equipped-style);
+  letter-spacing: var(--equipped-tracking);
+  background-color: #f6f4ee;
+  color: #111111;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.font-equipped-ui {
+  font-family: var(--equipped-font);
+  font-style: var(--equipped-style);
+  letter-spacing: var(--equipped-tracking);
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin scrollbar for modals */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.18);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 17, 17, 0.34);
+}

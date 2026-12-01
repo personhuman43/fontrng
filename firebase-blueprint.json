@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Persistent player save data for Font RNG including inventory, coins, potions, gears, quests, and settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Display username derived from Google Sign-In."
+        },
+        "equippedFontId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the currently equipped font."
+        },
+        "coins": {
+          "type": "number",
+          "description": "Player coin balance."
+        },
+        "totalRolls": {
+          "type": "number",
+          "description": "Lifetime roll count used for 10th-roll bonus trigger."
+        },
+        "storageCapacity": {
+          "type": "number",
+          "description": "Maximum font inventory slots (starts at 20)."
+        },
+        "vipOwned": {
+          "type": "boolean",
+          "description": "Whether the $4.99 VIP gamepass is active."
+        },
+        "quickRollOwned": {
+          "type": "boolean",
+          "description": "Whether the $0.99 Quick Roll gamepass is active."
+        },
+        "quickRollEnabled": {
+          "type": "boolean",
+          "description": "Whether Quick Roll is toggled on."
+        },
+        "inventory": {
+          "type": "array",
+          "description": "List of rolled font instances stored in player inventory."
+        },
+        "discoveredFontIds": {
+          "type": "array",
+          "description": "List of unique font IDs ever rolled by the player."
+        },
+        "potions": {
+          "type": "object",
+          "description": "Map of potion ID to owned quantity."
+        },
+        "ownedGearIds": {
+          "type": "array",
+          "description": "List of crafted Muhammad arm gear IDs."
+        },
+        "leftArmGearId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Equipped gear ID on left arm or empty string."
+        },
+        "rightArmGearId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Equipped gear ID on right arm or empty string."
+        },
+        "activeBuffs": {
+          "type": "array",
+          "description": "Active timed or roll-count buffs."
+        },
+        "questState": {
+          "type": "object",
+          "description": "Daily login streak, daily quest progress, and weekly quest progress."
+        },
+        "autoRollSettings": {
+          "type": "object",
+          "description": "Auto-roll delete threshold and per-font keep/delete overrides."
+        },
+        "recipeProgress": {
+          "type": "object",
+          "description": "Map of crafting recipe ID to deposited font counts."
+        },
+        "autoAddRecipeId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Active crafting recipe ID for Auto-Add or empty string."
+        },
+        "activityState": {
+          "type": "object",
+          "description": "Map station cooldowns, daily shop purchases, typewriter best score, and discovered easter eggs."
+        },
+        "npcQuestState": {
+          "type": "object",
+          "description": "Progression and claimed steps for Horacio, Michael, and Vincent NPC questlines."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest save."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "equippedFontId",
+        "coins",
+        "totalRolls",
+        "storageCapacity",
+        "vipOwned",
+        "quickRollOwned",
+        "quickRollEnabled",
+        "inventory",
+        "discoveredFontIds",
+        "potions",
+        "ownedGearIds",
+        "leftArmGearId",
+        "rightArmGearId",
+        "activeBuffs",
+        "questState",
+        "autoRollSettings",
+        "recipeProgress",
+        "autoAddRecipeId",
+        "activityState",
+        "npcQuestState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public player showcase entry displaying username, rarest font, and total rolls without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "equippedFontId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rarestFontId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rarestFontOdds": {
+          "type": "number"
+        },
+        "totalRolls": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "equippedFontId",
+        "rarestFontId",
+        "rarestFontOdds",
+        "totalRolls",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private persistent player game save data strictly accessible only to the owning user."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard records writable only by the owning user."
+    }
+  }
+}

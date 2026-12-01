@@ -1,0 +1,6 @@
+{
+  "name": "Font RNG.",
+  "description": "Roll for 250+ rare typography styles up to 1-in-2.5B Wingdings, explore a top-down multiplayer arena, craft potions and arm gears, and trigger epic 3D cutscenes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
